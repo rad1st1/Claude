@@ -1,0 +1,10 @@
+{
+  "name": "perfo-hub-site",
+  "private": true,
+  "type": "module",
+  "description": "Perfo-hub: multilingual static landing site (uk/ru/en). Build output goes to ../dist",
+  "scripts": {
+    "build": "node build.mjs",
+    "validate": "node validate.mjs"
+  }
+}
