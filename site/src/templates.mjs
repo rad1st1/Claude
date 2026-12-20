@@ -156,7 +156,15 @@ ${footer(lang)}
 }
 
 /* ---------- blocks ---------- */
-const ph = (label) => `<div class="ph" role="img" aria-label="${e(label)}"><span>${e(label)}</span></div>`;
+const ph = (label, caption = true) => `<div class="ph" role="img" aria-label="${e(label)}">${caption ? `<span>${e(label)}</span>` : ''}</div>`;
+
+const ICONS = [
+  '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h1M12 12h1M16 12h0M8 16h1M12 16h4"/>',
+  '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  '<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>',
+  '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+];
+const icon = (i) => `<span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false">${ICONS[i % ICONS.length]}</svg></span>`;
 
 function requestForm(lang, idp, service) {
   const t = T[lang].form;
@@ -221,9 +229,9 @@ function contactsBlock(lang) {
   const c = cfg.contacts;
   const map = `https://www.google.com/maps?q=${encodeURIComponent(c.mapQuery)}&hl=${lang}&z=15&output=embed`;
   const mapLink = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.mapQuery)}`;
-  return `<section class="section" id="contacts" aria-labelledby="contacts-title">
+  return `<section class="section section-dark tex" id="contacts" aria-labelledby="contacts-title">
   <div class="container">
-    <h2 id="contacts-title">${e(t.home.contactsTitle)}</h2>
+    <h2 class="title" id="contacts-title">${e(t.home.contactsTitle)}</h2>
     <div class="contacts-grid">
       <dl class="contact-list">
         <div><dt>${e(t.contactLabels.address)}</dt><dd>${e(c.address[lang])}</dd></div>
@@ -248,81 +256,96 @@ export function homePage(lang) {
   const t = T[lang];
   const h = t.home;
   const offers = cfg.services
-    .map(
-      (s) => `<article class="card">
-      ${ph(t.services[s].name)}
-      <h3>${e(t.services[s].name)}</h3>
-      <p>${e(t.services[s].short)}</p>
-      <a class="btn btn-ghost" href="${href(lang, pageSeg.service(s))}">${e(h.more)}</a>
-    </article>`
-    )
+    .map((sv, i) => {
+      const x = t.services[sv];
+      return `<article class="offer${i % 2 ? ' reverse' : ''}">
+      <div class="offer-card">
+        <h3 class="dash">${e(x.name)}</h3>
+        <p>${e(x.intro)}</p>
+        <ul class="ticks">${x.points.map((p) => `<li>${e(p)}</li>`).join('')}</ul>
+        <div class="offer-actions"><a class="btn btn-accent" href="${href(lang, pageSeg.service(sv))}">${e(h.more)}</a></div>
+      </div>
+      <div class="offer-media">${ph(x.name)}</div>
+    </article>`;
+    })
     .join('\n');
-  const why = h.why.map(([a, b]) => `<li><h3>${e(a)}</h3><p>${e(b)}</p></li>`).join('');
+  const why = h.why.map(([a, b], i) => `<li>${icon(i)}<h3>${e(a)}</h3><p>${e(b)}</p></li>`).join('');
   const process = h.process.map(([a, b]) => `<li><h3>${e(a)}</h3><p>${e(b)}</p></li>`).join('');
-  const apps = h.apps.map((a) => `<li>${ph(a)}<span>${e(a)}</span></li>`).join('');
+  const apps = h.apps.map((a) => `<li class="tile">${ph(a, false)}<span class="tile-cap">${e(a)}</span></li>`).join('');
   const works = Array.from({ length: 6 }, () => `<li>${ph(h.worksPh)}</li>`).join('');
   const faq = h.faq.map(([q, a]) => `<details><summary>${e(q)}</summary><p>${e(a)}</p></details>`).join('');
   const reviews = cfg.reviews.length
-    ? `<section class="section" aria-labelledby="reviews-title"><div class="container"><h2 id="reviews-title">${e(h.reviewsTitle)}</h2><ul class="reviews">${cfg.reviews
+    ? `<section class="section" aria-labelledby="reviews-title"><div class="container"><h2 class="title" id="reviews-title">${e(h.reviewsTitle)}</h2><ul class="reviews">${cfg.reviews
         .map((r) => `<li><blockquote><p>${e(r.text)}</p><footer>${e(r.name)}</footer></blockquote></li>`)
         .join('')}</ul></div></section>`
     : '';
-  const body = `<section class="hero" aria-labelledby="hero-title">
-  <div class="container hero-inner">
-    <p class="eyebrow">${e(h.eyebrow)}</p>
-    <h1 id="hero-title">${e(h.h1)}</h1>
-    <p class="lead">${e(h.lead)}</p>
-    <a class="btn btn-accent btn-large" href="#services">${e(h.cta)}</a>
+  const body = `<section class="hero tex" aria-labelledby="hero-title">
+  <div class="container hero-grid">
+    <div class="hero-text">
+      <p class="eyebrow">${e(h.eyebrow)}</p>
+      <h1 id="hero-title">${e(h.h1)}</h1>
+      <p class="lead">${e(h.lead)}</p>
+      <a class="btn btn-accent btn-large" href="#services">${e(h.cta)}</a>
+    </div>
+    <div class="hero-media">${ph(h.worksPh)}</div>
   </div>
 </section>
 <section class="section" id="services" aria-labelledby="services-title">
   <div class="container">
-    <h2 id="services-title">${e(h.offerTitle)}</h2>
-    <div class="grid grid-4">${offers}</div>
+    <h2 class="title" id="services-title">${e(h.offerTitle)}</h2>
+    <div class="offers">${offers}</div>
   </div>
 </section>
-<section class="section section-dark" aria-labelledby="why-title">
+<section class="section section-dark tex" aria-labelledby="why-title">
   <div class="container">
-    <h2 id="why-title">${e(h.whyTitle)}</h2>
+    <h2 class="title" id="why-title">${e(h.whyTitle)}</h2>
     <ul class="grid grid-4 feature-list">${why}</ul>
   </div>
 </section>
-<section class="section" aria-labelledby="process-title">
+<section class="section section-light" aria-labelledby="process-title">
   <div class="container">
-    <h2 id="process-title">${e(h.processTitle)}</h2>
+    <h2 class="title center" id="process-title">${e(h.processTitle)}</h2>
     <ol class="grid grid-4 steps">${process}</ol>
+    <p class="center"><a class="btn btn-accent btn-large" href="#consult">${e(t.order)}</a></p>
   </div>
 </section>
-<section class="section section-dark" id="prices" aria-labelledby="prices-title">
-  <div class="container narrow">
-    <h2 id="prices-title">${e(h.pricesTitle)}</h2>
-    <ul class="price-list">${priceRows(lang)}</ul>
-    <p class="muted">${e(h.pricesNote)}${cfg.pricesConfirmed ? '' : ' ' + e(t.calc.draftPrices)}</p>
+<section class="section" id="prices" aria-labelledby="prices-title">
+  <div class="container prices-grid">
+    <div>
+      <h2 class="title" id="prices-title">${e(h.pricesTitle)}</h2>
+      <ul class="price-list">${priceRows(lang)}</ul>
+      <p class="muted">${e(h.pricesNote)}${cfg.pricesConfirmed ? '' : ' ' + e(t.calc.draftPrices)}</p>
+    </div>
+    <aside class="promo tex" aria-label="${e(h.consultTitle)}">
+      <h3>${e(h.consultTitle)}</h3>
+      <p>${e(h.consultLead)}</p>
+      <a class="btn btn-accent" href="#consult">${e(t.order)}</a>
+    </aside>
   </div>
 </section>
-<section class="section" aria-labelledby="apps-title">
+<section class="section section-dark tex" aria-labelledby="apps-title">
   <div class="container">
-    <h2 id="apps-title">${e(h.appsTitle)}</h2>
+    <h2 class="title" id="apps-title">${e(h.appsTitle)}</h2>
     <ul class="grid grid-3 apps">${apps}</ul>
   </div>
 </section>
 <section class="section" aria-labelledby="works-title">
   <div class="container">
-    <h2 id="works-title">${e(h.worksTitle)}</h2>
-    <ul class="grid grid-3 works">${works}</ul>
+    <h2 class="title" id="works-title">${e(h.worksTitle)}</h2>
+    <ul class="carousel" tabindex="0" aria-labelledby="works-title">${works}</ul>
   </div>
 </section>
-<section class="section section-dark" id="consult" aria-labelledby="consult-title">
+<section class="section section-dark tex" id="consult" aria-labelledby="consult-title">
   <div class="container narrow">
-    <h2 id="consult-title">${e(h.consultTitle)}</h2>
-    <p class="lead">${e(h.consultLead)}</p>
+    <h2 class="title center" id="consult-title">${e(h.consultTitle)}</h2>
+    <p class="lead center">${e(h.consultLead)}</p>
     ${requestForm(lang, 'c', '')}
   </div>
 </section>
 ${reviews}
 <section class="section" aria-labelledby="faq-title">
   <div class="container narrow">
-    <h2 id="faq-title">${e(h.faqTitle)}</h2>
+    <h2 class="title" id="faq-title">${e(h.faqTitle)}</h2>
     <div class="faq">${faq}</div>
   </div>
 </section>
@@ -372,7 +395,7 @@ export function servicePage(lang, service) {
 <section class="section" id="calculator" aria-labelledby="calc-title">
   <div class="container calc-layout">
     <div class="calc" data-calc="${service}" role="group" aria-labelledby="calc-title">
-      <h2 id="calc-title">${e(t.calc.title)}</h2>
+      <h2 class="title" id="calc-title">${e(t.calc.title)}</h2>
       ${cfg.pricesConfirmed ? '' : `<p class="notice">${e(t.calc.draftPrices)}</p>`}
       <div class="form-grid">${calcFields(lang, service)}</div>
       <label class="check"><input type="checkbox" name="urgent"><span>${e(t.calc.urgent)} (+${cfg.urgencyPercent}%)</span></label>
@@ -385,7 +408,7 @@ export function servicePage(lang, service) {
 </section>
 ${
   related.length
-    ? `<section class="section section-dark" aria-labelledby="rel-title"><div class="container narrow"><h2 id="rel-title">${e(t.kb.related)}</h2><ul class="link-list">${relatedHtml}</ul></div></section>`
+    ? `<section class="section section-dark" aria-labelledby="rel-title"><div class="container narrow"><h2 class="title" id="rel-title">${e(t.kb.related)}</h2><ul class="link-list">${relatedHtml}</ul></div></section>`
     : ''
 }`;
   return layout({ lang, seg: pageSeg.service(service), title: s.title, description: s.description, body });
